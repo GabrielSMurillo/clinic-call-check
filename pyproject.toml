@@ -1,0 +1,33 @@
+[project]
+name = "clinic-call-check"
+version = "0.1.0"
+description = "A clinic phone agent tested with real audio: what was said, heard and saved"
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+dependencies = [
+    "faster-whisper",
+    "livekit-agents[openai,silero]",
+    "numpy",
+    "pgserver",
+    "psycopg[binary]",
+]
+
+[dependency-groups]
+dev = ["pytest", "pytest-asyncio", "ruff"]
+voice = ["kokoro"]  # brings PyTorch; the tests and CI do not need it
+
+[tool.uv]
+package = false
+default-groups = ["dev", "voice"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

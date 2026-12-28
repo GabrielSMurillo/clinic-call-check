@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic Call Check</title>
+<style>
+  :root { color-scheme: light dark;
+    --bg: light-dark(#f6f7f5, #151817); --card: light-dark(#fff, #1e2321);
+    --ink: light-dark(#1b2420, #e8ece9); --soft: light-dark(#56635d, #a3afa9);
+    --line: light-dark(#d9dfdb, #343c38); --main: light-dark(#0b6b57, #6fd0b6);
+    --bad: light-dark(#a8321f, #ff9d8a); --warn: light-dark(#7d5600, #eabf62); }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif }
+  main { max-width: 960px; margin: auto; padding: 32px 16px 64px }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 8px }
+  h2 { font-size: 1.1rem; margin: 32px 0 8px }
+  p { margin: 0 0 16px; max-width: 65ch; color: var(--soft) }
+  .pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px }
+  label { display: grid; gap: 4px; color: var(--soft); font-size: .875rem; min-width: 0; flex: 1 1 220px }
+  select { font: inherit; min-height: 44px; padding: 0 12px; width: 100%; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px }
+  :focus-visible { outline: 2px solid var(--main); outline-offset: 2px }
+  audio { width: 100%; margin: 0 0 16px }
+  .wide { overflow-x: auto }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line) }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top }
+  thead th { font-size: .875rem; color: var(--soft); font-weight: 600 }
+  .result { font-weight: 600; font-size: 1.1rem; color: var(--main); margin: 0 0 12px }
+  .result.bad, td.bad { color: var(--bad) } .result.warn { color: var(--warn) }
+  td.bad { font-weight: 600 }
+  ol { list-style: none; margin: 0; padding: 0 }
+  li button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 72px 1fr; gap: 4px 12px;
+    width: 100%; padding: 10px 12px; cursor: pointer; border-left: 3px solid transparent }
+  li button:focus-visible { outline: 2px solid var(--main) }
+  li button:hover, li.now button { background: var(--card) } li.now button { border-color: var(--main) }
+  @media (max-width: 480px) { table { font-size: .8125rem } th, td { padding: 8px 6px; overflow-wrap: break-word } }
+  .who { color: var(--soft); font-size: .875rem }
+  .got { grid-column: 2; color: var(--soft); font-size: .9rem }
+</style>
+<main>
+  <h1>What the patient said, what the agent heard, what the clinic saved</h1>
+  <p>Real calls between a scripted patient and a voice agent, in Spanish. The clinic, the patient
+    and the visit are invented. The left channel is the patient and the right one is the agent.</p>
+  <div class="pick">
+    <label>Drug and line <select id="case"></select></label>
+    <label>What the agent does before saving <select id="strategy"></select></label>
+  </div>
+  <p class="result" id="result" aria-live="polite"></p>
+  <audio id="audio" controls preload="metadata"></audio>
+  <div class="wide"><table>
+    <thead><tr><th scope="col">Data</th><th scope="col">Said</th><th scope="col">Heard</th><th scope="col">Saved</th></tr></thead>
+    <tbody id="facts"></tbody>
+  </table></div>
+  <h2>The call, turn by turn</h2>
+  <p>Select a turn to listen from there. Below each line is what the other side understood.</p>
+  <ol id="turns"></ol>
+</main>
+<script id="data" type="application/json">[]</script>
+<script>
+  const calls = JSON.parse(document.getElementById("data").textContent);
+  const $ = id => document.getElementById(id);
+  const add = (parent, tag, text, cls) => {
+    const el = parent.appendChild(document.createElement(tag));
+    if (text !== undefined) el.textContent = text;
+    if (cls) el.className = cls;
+    return el;
+  };
+  const FIELDS = { medication: "Drug", dose_mg: "Dose (mg)", phone: "Phone", starts_at: "Date and time", patient: "Patient" };
+  const TONE = { "correct": "", "handed off": "warn" };
+  const same = s => String(s).toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  const groupOf = c => `${c.expected.medication}, ${c.snr_db === null ? "clean" : "noisy"} line, ${c.voice}`;
+
+  function options(select, values) {
+    const old = select.value;
+    select.replaceChildren(...values.map(v => new Option(v, v)));
+    if (values.includes(old)) select.value = old;
+  }
+  // Simple servers cannot send part of a file, and then the player cannot jump to a turn.
+  async function load(url) {
+    $("audio").dataset.url = url;
+    let source = url;
+    if (location.protocol !== "file:") {
+      try { source = URL.createObjectURL(await (await fetch(url)).blob()); } catch { /* play it directly */ }
+    }
+    if ($("audio").dataset.url === url) $("audio").src = source;
+  }
+  function show() {
+    options($("strategy"), calls.filter(c => groupOf(c) === $("case").value).map(c => c.strategy));
+    const call = calls.find(c => groupOf(c) === $("case").value && c.strategy === $("strategy").value);
+    if (!call) { $("result").textContent = "There are no calls yet."; return; }
+    $("result").textContent = `${call.outcome[0].toUpperCase()}${call.outcome.slice(1)}, in ${Math.round(call.seconds)} seconds`;
+    $("result").className = `result ${TONE[call.outcome] ?? "bad"}`;
+    load(call.audio);
+    $("facts").replaceChildren();
+    const heard = call.asked_to_save.at(-1), saved = call.saved[0];
+    for (const [key, name] of Object.entries(FIELDS)) {
+      const row = add($("facts"), "tr");
+      add(row, "th", name).scope = "row";
+      add(row, "td", call.expected[key]).lang = "es";
+      for (const got of [heard, saved]) {
+        const value = got ? got[key] : "Nothing";
+        const cell = add(row, "td", value, got && same(value) !== same(call.expected[key]) ? "bad" : "");
+        if (got) cell.lang = "es";
+      }
+    }
+    $("turns").replaceChildren();
+    let start = 0;
+    for (const turn of call.turns) {
+      const item = add($("turns"), "li"), button = add(item, "button");
+      item.dataset.start = start;
+      button.onclick = () => { $("audio").currentTime = +item.dataset.start; $("audio").play(); };
+      const patient = "caller" in turn;
+      add(button, "span", patient ? "Patient" : "Agent", "who");
+      add(button, "span", patient ? turn.caller : turn.agent).lang = "es";
+      add(button, "span", `${patient ? "Agent" : "Patient"} understood: ${(patient ? turn.agent_understood : turn.patient_heard) || "nothing"}`, "got");
+      start = turn.end_s;
+    }
+  }
+  $("audio").ontimeupdate = () => {
+    const items = [...$("turns").children];
+    const now = items.findLast(i => +i.dataset.start <= $("audio").currentTime);
+    items.forEach(i => i.classList.toggle("now", i === now));
+  };
+  options($("case"), [...new Set(calls.map(groupOf))]);
+  $("case").onchange = $("strategy").onchange = show;
+  show();
+</script>
+</html>
