@@ -3,6 +3,8 @@
 import argparse
 import json
 import shutil
+import subprocess
+from pathlib import Path
 
 from app.call import ROOT
 from app.matrix import done
@@ -18,6 +20,12 @@ def page(template: str, calls: list[dict]) -> str:
     return template.replace(empty, empty.replace("[]", data))
 
 
+def compress(wav: Path, m4a: Path) -> None:
+    """Make the audio small enough to publish, with the tool that comes with macOS."""
+    options = ["-f", "m4af", "-d", "aac@24000", "-b", "48000"]
+    subprocess.run(["afconvert", *options, str(wav), str(m4a)], check=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--drugs", nargs="+", default=SHOWN)
@@ -29,8 +37,8 @@ def main() -> None:
         audio = ROOT / "runs" / call["id"] / "call.wav"
         wanted = call["expected"]["medication"] in args.drugs and call["seed"] == 0
         if wanted and audio.exists():
-            name = f"calls/{len(shown)}.wav"
-            shutil.copy(audio, SITE / name)
+            name = f"calls/{len(shown)}.m4a"
+            compress(audio, SITE / name)
             shown.append(call | {"audio": name})
     order = {s: i for i, s in enumerate(dict.fromkeys(c["strategy"] for c in shown))}
     shown.sort(key=lambda c: (c["expected"]["medication"], c["snr_db"] or 0, order[c["strategy"]]))

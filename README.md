@@ -4,8 +4,11 @@ A phone agent can sound right and still save the wrong drug. This project calls 
 Spanish, and compares three things: what the patient said, what the agent heard and what the clinic saved. Then it asks
 which repair stops the mistake, and what that repair costs.
 
-> Everything is invented: the clinic, the patient and the visit. The voices are synthetic. Do not use it with real
-> patients.
+**[Listen to the calls](https://gabrielsmurillo.github.io/clinic-call-check/)**
+
+> Everything is invented: the clinic, the patient and the visit. The voices are synthetic. The agent answers as "Clínica
+> San Rafael". That name was made up for this test, and the project has no relation with any real clinic or hospital of
+> that name. Do not use it with real patients.
 
 ```mermaid
 flowchart LR

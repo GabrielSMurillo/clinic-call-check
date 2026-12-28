@@ -15,6 +15,7 @@
   h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 8px }
   h2 { font-size: 1.1rem; margin: 32px 0 8px }
   p { margin: 0 0 16px; max-width: 65ch; color: var(--soft) }
+  a { color: var(--main) }
   .pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px }
   label { display: grid; gap: 4px; color: var(--soft); font-size: .875rem; min-width: 0; flex: 1 1 220px }
   select { font: inherit; min-height: 44px; padding: 0 12px; width: 100%; color: var(--ink);
@@ -40,7 +41,10 @@
 <main>
   <h1>What the patient said, what the agent heard, what the clinic saved</h1>
   <p>Real calls between a scripted patient and a voice agent, in Spanish. The clinic, the patient
-    and the visit are invented. The left channel is the patient and the right one is the agent.</p>
+    and the visit are invented, and the voices are synthetic. The left channel is the patient and the right one is the agent.</p>
+  <p>"Clínica San Rafael" is a made-up name for this test. This project has no relation with any real clinic or
+    hospital of that name.</p>
+  <p><a href="https://github.com/GabrielSMurillo/clinic-call-check">Results, method and code</a></p>
   <div class="pick">
     <label>Drug and line <select id="case"></select></label>
     <label>What the agent does before saving <select id="strategy"></select></label>
